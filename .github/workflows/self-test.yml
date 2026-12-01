@@ -57,6 +57,9 @@ jobs:
       - name: Assert in-toto Statement v1 wrapper unit tests
         run: bash tests/intoto-statement.sh
 
+      - name: Assert SHA-256-verified binary installer unit tests
+        run: bash tests/install-cce.sh
+
       - name: Upload self-test results
         if: always()
         uses: actions/upload-artifact@v4

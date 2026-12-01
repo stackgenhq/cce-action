@@ -225,7 +225,7 @@ Use `filter: all` for custom providers such as `TECH_DEBT`. `lens-required: true
 
 ## Requirements and common inputs
 
-- Linux runner with Docker; `ubuntu-latest` is the simplest choice.
+- Linux (`ubuntu-latest`, `amd64` / `arm64`) or macOS (`macos-latest`, `amd64` / `arm64`) runner; no Docker daemon is required for default installs (`scripts/install-cce.sh` downloads the static binary tarball over TLS 1.2+ and verifies its SHA-256 digest against `scripts/cce-checksums.txt` before extraction).
 - CCE 0.0.58 (default image) for self-contained E-SBOM rows (`mapping_source`, `commit`, `lens_file_sha256`), Kubernetes RBAC (`--format k8s-rbac`), OpenSSF Gemara Layer 4 evaluation logs (`--format gemara-log`), and native three-plane reconciliation (`cce reconcile --esbom ... --granted ... --runtime ...`).
 - `path`: directory to scan; defaults to `.`.
 - `language`: `AUTO`, `GO`, `PYTHON`, `JAVA`, or `JAVASCRIPT`.

@@ -1,0 +1,6 @@
+# Pinned SHA-256 checksums for CCE release tarballs (https://releases.stackgen.com/binaries/cce/v<version>/<artifact>).
+# Verified out-of-band by scripts/install-cce.sh before tar extraction to prevent MITM and CDN/tag-tampering attacks.
+437b8b9cf73094a3046c2f43360815d1764f0728b9ffb36047083c901133a77b  cce_0.0.58_linux_amd64.tar.gz
+b4f5b2ec0d3d99e2ddc171f822036f98fdec70929ca1aaa51d1ac3b16c245c00  cce_0.0.58_linux_arm64.tar.gz
+a195ef06632cd319132534f4ca525c0fa88b9780ba1f2df34786fd4af121452a  cce_0.0.58_darwin_amd64.tar.gz
+a50511e6361f41f6b8738111f4c61fb897273e7341ec2cc43666497f125a5cf4  cce_0.0.58_darwin_arm64.tar.gz
