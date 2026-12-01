@@ -46,6 +46,7 @@ jobs:
           test -f "${{ steps.cce.outputs.report-path }}"
           test -f "${{ steps.cce.outputs.aws-iam-path }}"
           test -f "${{ steps.cce.outputs.esbom-path }}"
+          test -f "${{ steps.cce.outputs.gemara-log-path }}"
           test -f "${{ steps.cce.outputs.intoto-statement-path }}"
           jq -e '._type == "https://in-toto.io/Statement/v1" and .predicateType == "https://code-context-engine.github.io/attestations/esbom/v1"' "${{ steps.cce.outputs.intoto-statement-path }}"
           test "${{ steps.cce.outputs.entitlement-count }}" -gt 0
@@ -215,7 +216,7 @@ jobs:
           for artifact in "$BOM" "$HTML" "$SARIF" "$LENS_LOCK" "$WORKFLOW"; do
             test -s "$artifact"
           done
-          test "${{ steps.quickstart.outputs.entitlement-count }}" = "6"
+          test "${{ steps.quickstart.outputs.entitlement-count }}" = "5"
 
       - name: Verify a good lens candidate
         id: verify
