@@ -1,6 +1,6 @@
 # CCE Action
 
-> CCE Action turns Go, Python, Java, and JavaScript source into Cloud API evidence inside GitHub Actions, including inventories, PR diffs, IAM access requests, SARIF, and custom lens verification.
+> CCE Action turns Go, Python, Java, and JavaScript source into Cloud API evidence inside GitHub Actions, including self-contained E-SBOMs (`esbom-v1` with per-row `mapping_source`, `commit`, and `lens_file_sha256`), strict AWS/GCP/Azure/Kubernetes RBAC role drafts (`--format k8s-rbac`), OpenSSF Gemara Layer 4 evaluation logs (`--format gemara-log` via `github.com/gemaraproj/go-gemara`), three-plane entitlement reconciliation (`cce reconcile --esbom ... --granted ... --runtime ...`), PR diffs, IAM access requests, SARIF, and custom lens verification.
 
 Use this file to choose the smallest useful document. The developer guide is clean Markdown. Workflow examples and action references link directly to raw YAML so agents can inspect exact inputs without parsing HTML.
 

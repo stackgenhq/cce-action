@@ -44,7 +44,7 @@ inputs:
     required: false
     default: "false"
   export-policies:
-    description: "Export aws-iam, gcp-iam, azure-rbac, esbom, and in-toto E-SBOM statement from the scan report"
+    description: "Export aws-iam, gcp-iam, azure-rbac, k8s-rbac, esbom, in-toto E-SBOM statement, and OpenSSF Gemara Layer 4 evaluation log from the scan report"
     required: false
     default: "true"
   intoto-statement:
@@ -82,7 +82,7 @@ inputs:
   image:
     description: "Container image used to install the cce binary (copied onto PATH). Defaults to the CLI version tested by this action release"
     required: false
-    default: ghcr.io/stackgenhq/cce:0.0.38
+    default: ghcr.io/stackgenhq/cce:0.0.58
 
 outputs:
   version:
@@ -103,9 +103,15 @@ outputs:
   azure-rbac-path:
     description: Path to the Azure RBAC role JSON (empty if none)
     value: ${{ steps.scan.outputs.azure-rbac-path }}
+  k8s-rbac-path:
+    description: Path to the strict Kubernetes RBAC Role YAML (empty if none or unverified)
+    value: ${{ steps.scan.outputs.k8s-rbac-path }}
   esbom-path:
     description: Path to the cloud-neutral E-SBOM JSON (empty if none)
     value: ${{ steps.scan.outputs.esbom-path }}
+  gemara-log-path:
+    description: Path to the OpenSSF Gemara Layer 4 evaluation log JSON (empty if none)
+    value: ${{ steps.scan.outputs.gemara-log-path }}
   intoto-statement-path:
     description: Path to the in-toto Statement v1 E-SBOM envelope JSON (empty if none)
     value: ${{ steps.scan.outputs.intoto-statement-path }}

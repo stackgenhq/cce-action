@@ -98,6 +98,8 @@
           <li>AWS</li>
           <li>Azure</li>
           <li>Google Cloud</li>
+          <li>Kubernetes</li>
+          <li>OpenSSF Gemara</li>
         </ul>
       </div>
     </section>
@@ -240,7 +242,7 @@
         <div class="workflow-list">
           <article class="workflow-item">
             <div class="workflow-icon" aria-hidden="true">S</div>
-            <div><h3>Scan</h3><p>Create a Cloud API report, IAM-related exports, and a cloud-neutral E-SBOM.</p></div>
+            <div><h3>Scan, E-SBOM &amp; Gemara Layer 4</h3><p>Create a self-contained Cloud API report, strict AWS/GCP/Azure/Kubernetes RBAC drafts, an in-toto E-SBOM, and OpenSSF Gemara Layer 4 evaluation logs.</p></div>
             <a href="https://github.com/stackgenhq/cce-action/blob/main/examples/scan.yml" aria-label="View scan example">View example <span aria-hidden="true">↗</span></a>
           </article>
           <article class="workflow-item">
@@ -307,7 +309,7 @@
         <div class="trust-grid">
           <article><h3>Private by default</h3><p>No CCE account is needed. Field diagnostics are off unless you explicitly enable them. Basic scans use read-only repository permissions.</p></article>
           <article><h3>Traceable results</h3><p>Reports connect operations to source locations. Lens hashes and versioned artifacts help reviewers understand what produced a result.</p></article>
-          <article><h3>No guessed permissions</h3><p>Strict GCP and Azure exports do not publish unverified permission mappings. A missing role export is not silently replaced with a guess.</p></article>
+          <article><h3>No guessed permissions</h3><p>Strict GCP, Azure, and Kubernetes RBAC exports do not publish unverified permission mappings. A missing role export is not silently replaced with a guess.</p></article>
           <article><h3>Static-analysis limits</h3><p>Dynamic, reflected, or unrecognized wrapped calls may be missed. An empty result does not prove that a service needs no permissions.</p></article>
         </div>
         <div class="note-box">

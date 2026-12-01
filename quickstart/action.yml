@@ -42,7 +42,7 @@ inputs:
   image:
     description: Container image used to install the cce binary (copied onto PATH).
     required: false
-    default: ghcr.io/stackgenhq/cce:0.0.38
+    default: ghcr.io/stackgenhq/cce:0.0.58
 
 outputs:
   version:

@@ -60,7 +60,7 @@ on:
       image:
         description: CCE container image (defaults to the action-tested CLI release)
         type: string
-        default: ghcr.io/stackgenhq/cce:0.0.38
+        default: ghcr.io/stackgenhq/cce:0.0.58
     outputs:
       version:
         description: Installed cce version

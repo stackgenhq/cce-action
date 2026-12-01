@@ -117,7 +117,19 @@ The scan does not execute code, read secret values, prove runtime coverage, or t
 
 ### Scan
 
-Produces a JSON Cloud API report and, by default, attempts AWS IAM, GCP IAM, Azure RBAC, and cloud-neutral E-SBOM exports. Strict GCP and Azure exports do not publish unverified inferred permissions; check the relevant output path before consuming a role.
+Produces a JSON Cloud API report (with per-row `mapping_source`, `commit`, and `lens_file_sha256`) and, by default, attempts AWS IAM (`aws-iam.json`), GCP IAM (`gcp-iam.yaml`), Azure RBAC (`azure-rbac.json`), Kubernetes RBAC (`k8s-rbac.yaml`), cloud-neutral E-SBOM (`esbom.json` + `esbom.intoto.json`), and OpenSSF Gemara Layer 4 evaluation log (`gemara-log.json`) exports. Strict GCP, Azure, and Kubernetes RBAC exports do not publish unverified inferred permissions; check the relevant output path before consuming a role.
+
+With `cce >= 0.0.58` installed by the action, you can also run Three-Plane Entitlement Reconciliation directly in your workflow without Python scripts:
+
+```yaml
+- name: Reconcile Static E-SBOM against Granted IAM & Runtime Audit Logs
+  run: |
+    cce reconcile \
+      --esbom "${{ steps.cce.outputs.esbom-path }}" \
+      --granted iac/granted-iam-policy.json \
+      --runtime telemetry/cloudtrail-window.json \
+      -o cce-results/three-plane-verdict.json
+```
 
 Example: <https://github.com/stackgenhq/cce-action/blob/main/examples/scan.yml>
 
@@ -214,7 +226,7 @@ Use `filter: all` for custom providers such as `TECH_DEBT`. `lens-required: true
 ## Requirements and common inputs
 
 - Linux runner with Docker; `ubuntu-latest` is the simplest choice.
-- CCE 0.0.38 or newer for PR review, access requests, quickstart, lens verification, and lens hash pinning.
+- CCE 0.0.58 (default image) for self-contained E-SBOM rows (`mapping_source`, `commit`, `lens_file_sha256`), Kubernetes RBAC (`--format k8s-rbac`), OpenSSF Gemara Layer 4 evaluation logs (`--format gemara-log`), and native three-plane reconciliation (`cce reconcile --esbom ... --granted ... --runtime ...`).
 - `path`: directory to scan; defaults to `.`.
 - `language`: `AUTO`, `GO`, `PYTHON`, `JAVA`, or `JAVASCRIPT`.
 - `filter`: `cloud` or `all`.

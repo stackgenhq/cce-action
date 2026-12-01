@@ -182,7 +182,9 @@ fi
 aws_iam_path=""
 gcp_iam_path=""
 azure_rbac_path=""
+k8s_rbac_path=""
 esbom_path=""
+gemara_log_path=""
 intoto_statement_path=""
 intoto_subject_name=""
 intoto_subject_sha256=""
@@ -212,7 +214,9 @@ if [[ "$export_policies" == "true" && "$format" == "json" ]]; then
   out_aws="${output_dir}/aws-iam.json"
   out_gcp="${output_dir}/gcp-iam.yaml"
   out_azure="${output_dir}/azure-rbac.json"
+  out_k8s="${output_dir}/k8s-rbac.yaml"
   out_esbom="${output_dir}/esbom.json"
+  out_gemara="${output_dir}/gemara-log.json"
   out_intoto="${output_dir}/esbom.intoto.json"
 
   try_export aws-iam AWS "$out_aws"
@@ -223,6 +227,12 @@ if [[ "$export_policies" == "true" && "$format" == "json" ]]; then
 
   try_export azure-rbac AZURE "$out_azure"
   [[ -f "$out_azure" ]] && azure_rbac_path="$out_azure"
+
+  try_export k8s-rbac KUBERNETES "$out_k8s"
+  [[ -f "$out_k8s" ]] && k8s_rbac_path="$out_k8s"
+
+  try_export gemara-log "" "$out_gemara"
+  [[ -f "$out_gemara" ]] && gemara_log_path="$out_gemara"
 
   try_export esbom "" "$out_esbom"
   if [[ -f "$out_esbom" ]]; then
@@ -259,7 +269,9 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "aws-iam-path=$aws_iam_path"
     echo "gcp-iam-path=$gcp_iam_path"
     echo "azure-rbac-path=$azure_rbac_path"
+    echo "k8s-rbac-path=$k8s_rbac_path"
     echo "esbom-path=$esbom_path"
+    echo "gemara-log-path=$gemara_log_path"
     echo "intoto-statement-path=$intoto_statement_path"
     echo "intoto-subject-name=$intoto_subject_name"
     echo "intoto-subject-sha256=$intoto_subject_sha256"
@@ -277,6 +289,12 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "- Report: \`$report_path\`"
     if [[ -n "$esbom_path" ]]; then
       echo "- E-SBOM (\`esbom-v1\`): \`$esbom_path\`"
+    fi
+    if [[ -n "$k8s_rbac_path" ]]; then
+      echo "- Kubernetes RBAC (\`k8s-rbac\`): \`$k8s_rbac_path\`"
+    fi
+    if [[ -n "$gemara_log_path" ]]; then
+      echo "- OpenSSF Gemara Layer 4 log (\`gemara-log\`): \`$gemara_log_path\`"
     fi
     if [[ -n "$intoto_statement_path" ]]; then
       echo "- in-toto Statement v1: \`$intoto_statement_path\` (\`$intoto_subject_name\` @ \`sha256:${intoto_subject_sha256:0:12}…\`)"

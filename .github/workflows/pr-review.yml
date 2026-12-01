@@ -50,7 +50,7 @@ on:
       image:
         description: Container image used to install CCE
         type: string
-        default: ghcr.io/stackgenhq/cce:0.0.38
+        default: ghcr.io/stackgenhq/cce:0.0.58
     outputs:
       report-path:
         description: Path to the current JSON scan report

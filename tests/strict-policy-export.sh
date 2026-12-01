@@ -18,10 +18,16 @@ cat > "$tmp/catalog-gcp.json" <<'JSON'
 {"files_scanned":1,"entitlements":[{"provider":"GCP","resource":"storage","operation":"Get"}],"summary":{"total_entitlements":1,"by_provider":{"GCP":1}}}
 JSON
 cat > "$tmp/mixed-azure.json" <<'JSON'
-{"files_scanned":1,"entitlements":[{"provider":"AZURE","resource":"storage","operation":"getBlobClient"},{"provider":"AZURE","resource":"storage","operation":"DefinitelyUnknown"}],"summary":{"total_entitlements":2,"by_provider":{"AZURE":2}}}
+{"files_scanned":1,"entitlements":[{"provider":"AZURE","resource":"blob","operation":"uploadData"},{"provider":"AZURE","resource":"blob","operation":"DefinitelyUnknown"}],"summary":{"total_entitlements":2,"by_provider":{"AZURE":2}}}
 JSON
 cat > "$tmp/catalog-azure.json" <<'JSON'
-{"files_scanned":1,"entitlements":[{"provider":"AZURE","resource":"storage","operation":"getBlobClient"}],"summary":{"total_entitlements":1,"by_provider":{"AZURE":1}}}
+{"files_scanned":1,"entitlements":[{"provider":"AZURE","resource":"blob","operation":"uploadData"}],"summary":{"total_entitlements":1,"by_provider":{"AZURE":1}}}
+JSON
+cat > "$tmp/mixed-k8s.json" <<'JSON'
+{"files_scanned":1,"entitlements":[{"provider":"KUBERNETES","resource":"secrets","operation":"get"},{"provider":"KUBERNETES","resource":"unknownwidgets","operation":"frobnicate"}],"summary":{"total_entitlements":2,"by_provider":{"KUBERNETES":2}}}
+JSON
+cat > "$tmp/catalog-k8s.json" <<'JSON'
+{"files_scanned":1,"entitlements":[{"provider":"KUBERNETES","resource":"secrets","operation":"get"}],"summary":{"total_entitlements":1,"by_provider":{"KUBERNETES":1}}}
 JSON
 
 mkdir "$tmp/bin"
@@ -50,6 +56,7 @@ run_case() {
   case "$provider" in
     GCP) role="$dir/gcp-iam.yaml"; output_key=gcp-iam-path ;;
     AZURE) role="$dir/azure-rbac.json"; output_key=azure-rbac-path ;;
+    KUBERNETES) role="$dir/k8s-rbac.yaml"; output_key=k8s-rbac-path ;;
     *) echo "unknown test provider: $provider" >&2; return 1 ;;
   esac
   # A failed export must not leave behind an artifact from a prior run.
@@ -68,7 +75,7 @@ run_case() {
     test -s "$role"
     grep -Fxq "$output_key=$role" "$out"
     grep -Fq "$expected" "$role"
-    if grep -Fq 'definitelyunknown' "$role"; then
+    if grep -Fiq 'definitelyunknown' "$role"; then
       echo "unexpected inferred permission in $role" >&2
       return 1
     fi
@@ -77,7 +84,9 @@ run_case() {
 }
 
 run_case unknown-gcp "$tmp/unknown-gcp.json" GCP none
-run_case mixed-gcp "$tmp/mixed-gcp.json" GCP none
+run_case mixed-gcp "$tmp/mixed-gcp.json" GCP storage.objects.get
 run_case catalog-gcp "$tmp/catalog-gcp.json" GCP storage.objects.get
-run_case mixed-azure "$tmp/mixed-azure.json" AZURE none
-run_case catalog-azure "$tmp/catalog-azure.json" AZURE Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read
+run_case mixed-azure "$tmp/mixed-azure.json" AZURE Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write
+run_case catalog-azure "$tmp/catalog-azure.json" AZURE Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write
+run_case mixed-k8s "$tmp/mixed-k8s.json" KUBERNETES none
+run_case catalog-k8s "$tmp/catalog-k8s.json" KUBERNETES rbac.authorization.k8s.io/v1
