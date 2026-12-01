@@ -1,20 +1,39 @@
 #!/usr/bin/env bash
-# Runs cce against INPUT_PATH and optionally exports provider policies.
+# Runs cce against INPUT_PATH and optionally exports provider policies and
+# in-toto Statement v1 E-SBOM envelopes.
 # Diagnostics stay off unless CCE_DIAGNOSTICS=true (set from the action input).
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 path="${INPUT_PATH:-.}"
 language="${INPUT_LANGUAGE:-AUTO}"
 filter="${INPUT_FILTER:-cloud}"
 format="${INPUT_FORMAT:-json}"
 output_dir="${INPUT_OUTPUT_DIR:-cce-results}"
 export_policies="${INPUT_EXPORT_POLICIES:-true}"
+intoto_statement="${INPUT_INTOTO_STATEMENT:-true}"
+attest="${INPUT_ATTEST:-false}"
+subject_name="${INPUT_SUBJECT_NAME:-}"
+subject_sha256="${INPUT_SUBJECT_SHA256:-}"
+subject_path="${INPUT_SUBJECT_PATH:-}"
 fail_on_empty="${INPUT_FAIL_ON_EMPTY:-false}"
 log_level="${INPUT_LOG_LEVEL:-info}"
 scan_timeout="${INPUT_SCAN_TIMEOUT:-0}"
 lens="${INPUT_LENS:-}"
 lens_sha256="${INPUT_LENS_SHA256:-}"
 lens_required="${INPUT_LENS_REQUIRED:-false}"
+
+compute_sha256() {
+  local target="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$target" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$target" | awk '{print $1}'
+  else
+    echo "::error::sha256sum or shasum is required to calculate SHA-256" >&2
+    exit 1
+  fi
+}
 
 if ! command -v cce >/dev/null 2>&1; then
   echo "::error::cce is not on PATH; install-cce.sh must run first"
@@ -72,7 +91,7 @@ if [[ -n "$lens" ]]; then
       echo "::error::lens file does not exist: $lens"
       exit 1
     fi
-    actual_sha="$(sha256sum "$lens" | awk '{print $1}')"
+    actual_sha="$(compute_sha256 "$lens")"
     if [[ -n "$lens_sha256" && "$lens_sha256" != "$actual_sha" ]]; then
       echo "::error::lens-sha256 mismatch for $lens: expected $lens_sha256, got $actual_sha"
       exit 1
@@ -164,6 +183,9 @@ aws_iam_path=""
 gcp_iam_path=""
 azure_rbac_path=""
 esbom_path=""
+intoto_statement_path=""
+intoto_subject_name=""
+intoto_subject_sha256=""
 
 try_export() {
   local fmt="$1"
@@ -191,6 +213,7 @@ if [[ "$export_policies" == "true" && "$format" == "json" ]]; then
   out_gcp="${output_dir}/gcp-iam.yaml"
   out_azure="${output_dir}/azure-rbac.json"
   out_esbom="${output_dir}/esbom.json"
+  out_intoto="${output_dir}/esbom.intoto.json"
 
   try_export aws-iam AWS "$out_aws"
   [[ -f "$out_aws" ]] && aws_iam_path="$out_aws"
@@ -202,7 +225,32 @@ if [[ "$export_policies" == "true" && "$format" == "json" ]]; then
   [[ -f "$out_azure" ]] && azure_rbac_path="$out_azure"
 
   try_export esbom "" "$out_esbom"
-  [[ -f "$out_esbom" ]] && esbom_path="$out_esbom"
+  if [[ -f "$out_esbom" ]]; then
+    if command -v jq >/dev/null 2>&1; then
+      tmp_esbom="${out_esbom}.tmp"
+      jq '{"$schema": "https://code-context-engine.github.io/schemas/esbom-v1.schema.json"} + .' "$out_esbom" > "$tmp_esbom" && mv "$tmp_esbom" "$out_esbom"
+    fi
+    esbom_path="$out_esbom"
+
+    if [[ "$intoto_statement" == "true" || "$attest" == "true" ]]; then
+      wrap_args=(
+        --esbom "$out_esbom"
+        --output "$out_intoto"
+      )
+      [[ -n "$subject_name" ]] && wrap_args+=(--subject-name "$subject_name")
+      [[ -n "$subject_sha256" ]] && wrap_args+=(--subject-sha256 "$subject_sha256")
+      [[ -n "$subject_path" ]] && wrap_args+=(--subject-path "$subject_path")
+      [[ -n "$lens_file_sha256" ]] && wrap_args+=(--lens-sha256 "$lens_file_sha256")
+      "$script_dir/wrap-intoto-statement.sh" "${wrap_args[@]}"
+      if [[ -f "$out_intoto" ]]; then
+        intoto_statement_path="$out_intoto"
+        if command -v jq >/dev/null 2>&1; then
+          intoto_subject_name="$(jq -r '.subject[0].name // ""' "$out_intoto")"
+          intoto_subject_sha256="$(jq -r '.subject[0].digest.sha256 // ""' "$out_intoto")"
+        fi
+      fi
+    fi
+  fi
 fi
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
@@ -212,6 +260,9 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "gcp-iam-path=$gcp_iam_path"
     echo "azure-rbac-path=$azure_rbac_path"
     echo "esbom-path=$esbom_path"
+    echo "intoto-statement-path=$intoto_statement_path"
+    echo "intoto-subject-name=$intoto_subject_name"
+    echo "intoto-subject-sha256=$intoto_subject_sha256"
     echo "entitlement-count=$entitlement_count"
     echo "lens-file-sha256=$lens_file_sha256"
     echo "lens-new-operation-count=$lens_new_operation_count"
@@ -224,6 +275,12 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo
     echo "- Entitlements: **$entitlement_count**"
     echo "- Report: \`$report_path\`"
+    if [[ -n "$esbom_path" ]]; then
+      echo "- E-SBOM (\`esbom-v1\`): \`$esbom_path\`"
+    fi
+    if [[ -n "$intoto_statement_path" ]]; then
+      echo "- in-toto Statement v1: \`$intoto_statement_path\` (\`$intoto_subject_name\` @ \`sha256:${intoto_subject_sha256:0:12}…\`)"
+    fi
     if [[ -n "$lens" ]]; then
       echo "- Lens: \`$lens\`"
       echo "- Lens SHA-256: \`$lens_file_sha256\`"

@@ -44,9 +44,29 @@ inputs:
     required: false
     default: "false"
   export-policies:
-    description: "Export aws-iam, gcp-iam, azure-rbac, and esbom from the scan report"
+    description: "Export aws-iam, gcp-iam, azure-rbac, esbom, and in-toto E-SBOM statement from the scan report"
     required: false
     default: "true"
+  intoto-statement:
+    description: "Emit an in-toto Statement v1 envelope (esbom.intoto.json) with predicateType https://code-context-engine.github.io/attestations/esbom/v1 when export-policies is true"
+    required: false
+    default: "true"
+  attest:
+    description: "Sign and publish the in-toto E-SBOM attestation via GitHub Artifact Attestations / Sigstore (requires permissions attestations: write and id-token: write)"
+    required: false
+    default: "false"
+  subject-name:
+    description: "Optional subject name for the in-toto Statement v1 (e.g., ghcr.io/org/service). Defaults to pkg:github/<owner>/<repo> or subject-path"
+    required: false
+    default: ""
+  subject-sha256:
+    description: "Optional 64-character hex SHA-256 digest of the subject artifact or container image to bind in the in-toto Statement v1"
+    required: false
+    default: ""
+  subject-path:
+    description: "Optional file or binary path whose SHA-256 digest should be bound as the in-toto Statement v1 subject when subject-sha256 is omitted"
+    required: false
+    default: ""
   fail-on-empty:
     description: Fail the step when the scan finds zero entitlements
     required: false
@@ -86,6 +106,15 @@ outputs:
   esbom-path:
     description: Path to the cloud-neutral E-SBOM JSON (empty if none)
     value: ${{ steps.scan.outputs.esbom-path }}
+  intoto-statement-path:
+    description: Path to the in-toto Statement v1 E-SBOM envelope JSON (empty if none)
+    value: ${{ steps.scan.outputs.intoto-statement-path }}
+  attestation-id:
+    description: GitHub Artifact Attestation ID when attest=true (empty when attest=false)
+    value: ${{ steps.attest.outputs.attestation-id }}
+  attestation-url:
+    description: GitHub Artifact Attestation verification URL when attest=true (empty when attest=false)
+    value: ${{ steps.attest.outputs.attestation-url }}
   entitlement-count:
     description: Total entitlements found in the scan report
     value: ${{ steps.scan.outputs.entitlement-count }}
@@ -122,6 +151,11 @@ runs:
         INPUT_LENS_SHA256: ${{ inputs.lens-sha256 }}
         INPUT_LENS_REQUIRED: ${{ inputs.lens-required }}
         INPUT_EXPORT_POLICIES: ${{ inputs.export-policies }}
+        INPUT_INTOTO_STATEMENT: ${{ inputs.intoto-statement }}
+        INPUT_ATTEST: ${{ inputs.attest }}
+        INPUT_SUBJECT_NAME: ${{ inputs.subject-name }}
+        INPUT_SUBJECT_SHA256: ${{ inputs.subject-sha256 }}
+        INPUT_SUBJECT_PATH: ${{ inputs.subject-path }}
         INPUT_FAIL_ON_EMPTY: ${{ inputs.fail-on-empty }}
         INPUT_LOG_LEVEL: ${{ inputs.log-level }}
         INPUT_SCAN_TIMEOUT: ${{ inputs.scan-timeout }}
@@ -129,3 +163,13 @@ runs:
       run: |
         set -euo pipefail
         "${{ github.action_path }}/scripts/run-scan.sh"
+
+    - name: Attest E-SBOM with GitHub Artifact Attestations (Sigstore / in-toto)
+      id: attest
+      if: ${{ inputs.attest == 'true' && steps.scan.outputs.esbom-path != '' }}
+      uses: actions/attest@v2
+      with:
+        subject-name: ${{ steps.scan.outputs.intoto-subject-name }}
+        subject-digest: sha256:${{ steps.scan.outputs.intoto-subject-sha256 }}
+        predicate-type: https://code-context-engine.github.io/attestations/esbom/v1
+        predicate-path: ${{ steps.scan.outputs.esbom-path }}

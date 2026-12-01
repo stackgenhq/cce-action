@@ -90,6 +90,11 @@ if [[ ! -f "$report_path" ]]; then
   exit 1
 fi
 
+if command -v jq >/dev/null 2>&1; then
+  tmp_ar="${report_path}.tmp"
+  jq '{"$schema": "https://code-context-engine.github.io/schemas/access-request-v1.schema.json"} + .' "$report_path" > "$tmp_ar" && mv "$tmp_ar" "$report_path"
+fi
+
 operation_count=0
 document_commit=""
 document_lens_sha256=""

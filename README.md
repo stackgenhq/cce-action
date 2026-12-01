@@ -125,7 +125,12 @@ See copy-pasteable workflows in [`examples/`](examples/), the **[live reference 
 | `filter` | `cloud` | `cloud` (built-in cloud providers) or `all` (include custom lens providers) |
 | `format` | `json` | Primary report format |
 | `output-dir` | `cce-results` | Directory where reports and policy drafts are written |
-| `export-policies` | `true` | Export `aws-iam`, `gcp-iam`, `azure-rbac`, and `esbom` |
+| `export-policies` | `true` | Export `aws-iam`, `gcp-iam`, `azure-rbac`, `esbom`, and `esbom.intoto.json` |
+| `intoto-statement` | `true` | Emit an in-toto Statement v1 envelope (`esbom.intoto.json`) with predicateType `https://code-context-engine.github.io/attestations/esbom/v1` |
+| `attest` | `false` | Sign and publish the in-toto E-SBOM attestation via GitHub Artifact Attestations / Sigstore (`actions/attest@v2`; requires `attestations: write` and `id-token: write`) |
+| `subject-name` | empty | Optional in-toto subject name (e.g., `ghcr.io/org/service`). Defaults to `pkg:github/<owner>/<repo>` or `subject-path` |
+| `subject-sha256` | empty | Optional 64-character hex SHA-256 digest of the subject artifact or container image |
+| `subject-path` | empty | Optional file or binary path whose SHA-256 digest should be bound as the in-toto subject |
 | `fail-on-empty` | `false` | Fail when total entitlements found is `0` |
 | `lens` | empty | Workspace-relative custom lens YAML or pinned HTTPS URL |
 | `lens-sha256` | empty | Expected SHA-256 digest (required for HTTPS lenses; automatic for local files) |
@@ -144,7 +149,10 @@ See copy-pasteable workflows in [`examples/`](examples/), the **[live reference 
 | `aws-iam-path` | Path to the AWS IAM policy JSON (or empty) |
 | `gcp-iam-path` | Path to the strict GCP custom role YAML (empty if any permission is unverified) |
 | `azure-rbac-path` | Path to the strict Azure RBAC role JSON (empty if any action is unverified) |
-| `esbom-path` | Path to the cloud-neutral E-SBOM JSON (or empty) |
+| `esbom-path` | Path to the cloud-neutral E-SBOM JSON (`$schema: https://code-context-engine.github.io/schemas/esbom-v1.schema.json`) |
+| `intoto-statement-path` | Path to the in-toto Statement v1 E-SBOM JSON (`$schema: https://code-context-engine.github.io/schemas/intoto-esbom-v1.schema.json`) |
+| `attestation-id` | GitHub Artifact Attestation ID when `attest: true` |
+| `attestation-url` | GitHub Artifact Attestation verification URL when `attest: true` |
 | `lens-file-sha256` | Verified SHA-256 digest of the active lens |
 | `lens-new-operation-count` | Unique operations added by the lens when `lens-required: true` |
 | `version` | Installed `cce` CLI version |

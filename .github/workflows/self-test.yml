@@ -46,10 +46,15 @@ jobs:
           test -f "${{ steps.cce.outputs.report-path }}"
           test -f "${{ steps.cce.outputs.aws-iam-path }}"
           test -f "${{ steps.cce.outputs.esbom-path }}"
+          test -f "${{ steps.cce.outputs.intoto-statement-path }}"
+          jq -e '._type == "https://in-toto.io/Statement/v1" and .predicateType == "https://code-context-engine.github.io/attestations/esbom/v1"' "${{ steps.cce.outputs.intoto-statement-path }}"
           test "${{ steps.cce.outputs.entitlement-count }}" -gt 0
 
       - name: Assert strict GCP/Azure policy exports
         run: bash tests/strict-policy-export.sh
+
+      - name: Assert in-toto Statement v1 wrapper unit tests
+        run: bash tests/intoto-statement.sh
 
       - name: Upload self-test results
         if: always()
