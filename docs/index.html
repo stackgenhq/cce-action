@@ -38,17 +38,17 @@
     <section class="hero" id="top">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">Open source · Built for GitHub Actions</p>
-          <h1>See the cloud APIs your code actually uses.</h1>
-          <p class="hero-lede">CCE Action reads your source code and turns cloud SDK calls into clear, reviewable evidence. Add one workflow to inventory APIs, review changes, and prepare IAM access requests.</p>
+          <p class="eyebrow">Open source · git diff for Cloud API calls</p>
+          <h1>Catch new cloud SDK calls before AccessDenied hits staging.</h1>
+          <p class="hero-lede">When a developer or AI coding agent adds <code>secretsmanager.get_secret_value()</code> or <code>sts.assume_role()</code> inside an existing SDK, <code>requirements.txt</code> and <code>go.mod</code> don’t change and mocked tests pass. CCE Action diffs Cloud API call sites on the pull request and maps every operation to its exact <code>file:line</code>.</p>
           <div class="hero-actions">
             <a class="button" href="#quickstart">Add CCE to your repo</a>
-            <a class="text-link" href="https://github.com/stackgenhq/cce-action/tree/main/examples">Browse examples <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="https://github.com/Code-Context-Engine/esbom-reference-demo/pull/1">See live PR diff (#1) <span aria-hidden="true">↗</span></a>
           </div>
           <ul class="hero-notes" aria-label="Key benefits">
-            <li>No account required</li>
-            <li>Diagnostics off by default</li>
-            <li>Reports stay with your workflow</li>
+            <li>No account or cloud credentials</li>
+            <li>Protects cold failover paths from blind IAM pruning</li>
+            <li>Honest static boundaries (never guesses strict roles)</li>
           </ul>
         </div>
 
@@ -105,25 +105,25 @@
     <section class="section" id="why">
       <div class="container">
         <div class="section-heading">
-          <p class="eyebrow">Useful on the first run</p>
-          <h2>From “what does this service use?” to evidence you can share.</h2>
-          <p>Cloud usage is often spread across code, tickets, and IAM policies. CCE gives developers and reviewers a common starting point.</p>
+          <p class="eyebrow">Real engineering value, zero compliance fluff</p>
+          <h2>Three problems package scanners and CloudTrail alone can’t solve.</h2>
+          <p>Dependabot watches package manifests. CloudTrail only sees what executed in the last 30 days. CCE covers the source-code blind spot between them.</p>
         </div>
         <div class="feature-grid">
           <article class="feature-card">
             <span class="feature-number">01</span>
-            <h3>Build an API inventory</h3>
-            <p>Find provider, resource, operation, and source-location evidence across supported languages. Export a machine-readable report for your own tools.</p>
+            <h3>Catch new cloud calls on the PR</h3>
+            <p>Adding a Secrets Manager or STS call inside an already-installed SDK produces zero dependency diff. CCE flags added and removed Cloud API operations on the PR before deploy fails with <code>AccessDenied</code> (and before someone grants <code>:*</code> under pressure).</p>
           </article>
           <article class="feature-card">
             <span class="feature-number">02</span>
-            <h3>Review what changed</h3>
-            <p>See added and removed Cloud API calls in one pull-request comment. Keep the JSON, Markdown, and SARIF evidence for later.</p>
+            <h3>Protect cold failover paths from blind IAM pruning</h3>
+            <p>CloudTrail-only right-sizing deletes disaster-recovery permissions that haven’t executed in 60 days. Intersecting runtime logs with CCE’s AST inventory separates truly dead permissions from cold failover functions still wired in code.</p>
           </article>
           <article class="feature-card">
             <span class="feature-number">03</span>
-            <h3>Start an access conversation</h3>
-            <p>Give IAM reviewers a concise list of operations found in code. They decide the final policy and resource boundaries.</p>
+            <h3>Start IAM reviews with file:line receipts</h3>
+            <p>Instead of dumping a 100k-line repo into an LLM to guess permissions, give reviewers deterministic <code>file:line</code> call sites in seconds. CCE identifies the candidate actions; your team scopes the runtime resource ARNs.</p>
           </article>
         </div>
       </div>

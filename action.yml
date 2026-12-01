@@ -1,5 +1,5 @@
 name: StackGen CCE Scan
-description: Install StackGen CCE and scan the current repository for cloud entitlements and minimum IAM/RBAC permissions.
+description: Catch new AWS, GCP, and Azure SDK calls on pull requests and map source code to file:line Cloud API and IAM review evidence.
 author: StackGen
 
 branding:

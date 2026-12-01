@@ -1,8 +1,12 @@
 # CCE Action developer guide
 
-> Turn source code into Cloud API evidence with GitHub Actions: inventories, PR diffs, IAM access requests, SARIF, and custom lenses.
+> `git diff` for Cloud API calls: catch new AWS, GCP, and Azure SDK usage on pull requests before `AccessDenied` hits staging, and protect cold failover code paths from blind CloudTrail-only IAM pruning.
 
-CCE Action runs [StackGen CCE](https://appcd-dev.github.io/cce/) against the repository where a GitHub workflow is running. It supports Go, Python, Java, and JavaScript. No CCE account is required, field diagnostics are off by default, and reports remain available as workflow artifacts.
+CCE Action runs [StackGen CCE](https://appcd-dev.github.io/cce/) against the repository where a GitHub workflow is running across Go, Python, Java, and JavaScript. No CCE account or cloud credentials are required, field diagnostics are off by default, and reports remain available as workflow artifacts.
+
+- ** Why not just use Dependabot or package SBOMs?** Most services already import `boto3` or `aws-sdk-go-v2`. Adding `secretsmanager.get_secret_value()` or `sts.assume_role()` changes zero lines in `requirements.txt` or `go.mod`, so package scanners see nothing while your required IAM scope expands.
+- **Why not rely solely on 30-day CloudTrail / CIEM logs?** Runtime logs only show what executed recently. Pruning permissions based solely on CloudTrail deletes cold disaster-recovery and failover code paths. CCE shows which permissions are still wired to functions in your source tree.
+- **Honest static boundaries:** Static AST parsing maps visible SDK calls (and internal wrappers via SHA-256-pinned lenses) to candidate operations and `file:line` receipts. It does not know runtime resource ARNs injected via environment variables or implicit downstream wire calls (such as KMS checks behind an encrypted S3 bucket)—your team still scopes resource ARNs and validates roles in deployment.
 
 ## Quick start
 

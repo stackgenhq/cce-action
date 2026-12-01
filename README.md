@@ -4,99 +4,89 @@
 [![Self-test](https://github.com/stackgenhq/cce-action/actions/workflows/self-test.yml/badge.svg)](https://github.com/stackgenhq/cce-action/actions/workflows/self-test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**[Developer guide and examples](https://stackgenhq.github.io/cce-action/)** · [Live E-SBOM Demo](https://github.com/Code-Context-Engine/esbom-reference-demo) · [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan) · [Workflow examples](examples/) · [CCE documentation](https://appcd-dev.github.io/cce/)
+**[Developer guide](https://stackgenhq.github.io/cce-action/)** · **[Live demo & PR diff (#1)](https://github.com/Code-Context-Engine/esbom-reference-demo/pull/1)** · **[Code Context Engine portal](https://code-context-engine.github.io/)** · **[Workflow examples](examples/)** · **[CLI docs](https://appcd-dev.github.io/cce/)**
 
-**Turn source code into Cloud API evidence inside GitHub Actions.**
+**`git diff` for Cloud API calls—catch new AWS, GCP, and Azure SDK usage on the pull request before `AccessDenied` hits staging.**
 
-`StackGen CCE Scan` runs [StackGen CCE (Cloud Code Entitlements)](https://appcd-dev.github.io/cce/) on your repository to discover the AWS, Google Cloud, and Azure APIs your Go, Python, Java, and JavaScript code actually calls—linking every operation to its exact file and line number.
-
----
-
-## Why teams use StackGen CCE Scan
-
-Cloud usage is usually scattered across SDK calls, tickets, and over-broad IAM policies. When someone asks *"What cloud services does this repo use?"* or *"Why does this service need that IAM role?"*, the answer shouldn't require a manual code audit.
-
-- **See what your code actually calls**: Generate an up-to-date Cloud API inventory and Entitlement SBOM (E-SBOM) directly from source code on every push.
-- **Catch cloud permission changes in code review**: See added and removed Cloud API operations on every pull request before merge—not when a deployment fails or an audit flags an over-privileged role.
-- **Ground least-privilege IAM & RBAC in evidence**: Give security and platform reviewers call-site evidence and baseline AWS IAM, GCP IAM, and Azure RBAC policy drafts tied to a specific commit.
-- **Map internal SDK wrappers and tech debt**: Teach CCE your organization's platform libraries, custom cloud wrappers, or migration categories with declarative **lenses**—no application code changes required.
-- **Adopt with zero friction or lock-in**: Runs locally on your GitHub Actions runner with no StackGen account and no cloud credentials. Telemetry/diagnostics are off by default, and reports stay in your workflow artifacts.
+`StackGen CCE Scan` runs [Code Context Engine (`cce`)](https://appcd-dev.github.io/cce/) on your repository using deterministic [tree-sitter](https://tree-sitter.github.io/tree-sitter/) AST parsing across **Go, Python, Java, and JavaScript** to show which Cloud APIs your code actually calls, where every call lives (`file:line`), and what changed in a pull request.
 
 ---
 
-## What you get
+## The 3 real problems this solves (without the compliance jargon)
 
-| Capability | What it produces | Why it matters |
-|------------|------------------|----------------|
-| **Repository Scan** (`stackgenhq/cce-action@v1` or `scan.yml`) | Source-linked Cloud API report (JSON), cloud-neutral E-SBOM, and strict AWS IAM, GCP IAM, and Azure RBAC policy exports | Establish a continuous baseline of cloud dependencies and minimum required permissions per service |
-| **Pull-Request Cloud API Review** (`pr-review.yml`) | Base-vs-head Cloud API diff, sticky PR summary comment, GitHub Code Scanning SARIF, and optional policy gates | Review newly introduced cloud APIs alongside the code change that introduced them |
-| **IAM Access Request** (`stackgenhq/cce-action/access-request@v1`) | Versioned `cce-access-request/v1` artifact with deduplicated operations, call-site counts, and commit provenance | Replace guesswork in IAM ticket reviews with verifiable source evidence |
-| **Quickstart Bundle** (`stackgenhq/cce-action/quickstart@v1`) | First-run Cloud API BOM, shareable HTML report, SARIF, lens lockfile, and tailored GitHub workflow | Evaluate CCE on any repository in a single run and share human-readable findings immediately |
-| **Lens Verification (Gate 0)** (`stackgenhq/cce-action/lens-verify@v1`) | Deterministic before/after verdict showing newly mapped operations and any regressions | Evolve organization-wide custom lenses safely with automated CI regression checks |
+### 1. Catch new Cloud API calls in PR review—before deploy fails with `AccessDenied`
+Almost every cloud service already has `boto3`, `aws-sdk-go-v2`, `@azure/storage-blob`, or `google-cloud-storage` in its dependencies.
+- When a developer or AI coding agent adds `secretsmanager.get_secret_value()` or `sts.assume_role()`, **`requirements.txt` and `go.mod` don't change** (Dependabot and package SBOMs see `0` diff) and **unit tests mock the SDK client and pass**.
+- Without static call-site diffing, nobody notices the new permission requirement until deployment fails with `AccessDenied`—at which point someone under deadline pressure grants `secretsmanager:*` just to unblock the release.
+- CCE posts a sticky comment on the PR (`Cloud API surface changed: +2 / −0` with exact `file:line` links) so you update the Terraform/IAM role *with* the code change. ([See a live example on PR #1](https://github.com/Code-Context-Engine/esbom-reference-demo/pull/1).)
+
+### 2. Stop CloudTrail-only IAM right-sizing from breaking cold failover paths
+Runtime IAM tools (CloudTrail / CIEM) only see what executed in the last 30–90 days. If your disaster-recovery failover or quarterly reconciliation function hasn't run this month, a CloudTrail-only tool tells you to delete its permissions—causing the next real failover to crash.
+- Comparing your granted IAM role and CloudTrail logs against CCE's source-code inventory separates **genuinely dead permissions** (granted in IAM, zero call sites in code—safe to delete) from **cold failover paths** (cold at runtime, but still wired in `src/`—do not blindly prune).
+
+### 3. Answer *"What cloud APIs does this repo touch?"* in 10 seconds with zero code exfiltration
+Asking an LLM to read a 100k-line repository and guess its IAM permissions is slow, non-deterministic, and sends proprietary code over the wire. CCE parses the AST locally on your GitHub Actions runner in seconds with no StackGen account, no API keys, and no cloud credentials.
 
 ---
 
-## Built for high-trust reviews
+## Honest boundaries: what CCE does (and does not pretend to do)
 
-- **No guessed permissions in strict roles**: GCP IAM and Azure RBAC role exports use strict catalog mapping—if an operation cannot be verified without inference, no partial or guessed role is emitted.
-- **Tamper-evident custom lenses**: Local lenses are SHA-256 hashed automatically, and remote HTTPS lenses require an explicit SHA-256 pin before any rules are loaded.
-- **Evidence, not blind automation**: Static analysis shows what source code references so engineers and reviewers can scope resources, validate runtime requirements, and approve policies with confidence.
+Engineers distrust security tools that overpromise. Here is the exact contract:
+
+| What CCE does well | What CCE does **not** pretend to do |
+|---|---|
+| **Deterministic `file:line` call-site receipts** for AWS, GCP, Azure, OCI, and custom lenses across Go, Python, Java, and JavaScript. | **Not a finished, deploy-ready IAM policy generator:** Resource ARNs (bucket names, KMS keys) usually come from runtime env vars or Terraform. CCE gives you the candidate *actions*; you still scope the *resources*. |
+| **PR Cloud API diffs (`pr-review.yml`)** that flag added and removed SDK operations before merge, plus SARIF code-scanning alerts. | **Does not trace implicit downstream cloud calls:** If an S3 write triggers a server-side KMS key check on the wire, static AST parsing only sees the S3 SDK call in your code. Combine with deployment tests or runtime audit logs. |
+| **Maps internal SDK wrappers via SHA-256-pinned lenses** (`--mapper-file` + `--mapper-sha256`) and verifies lens edits against regressions (**Gate 0**). | **Cannot see inside unmapped third-party facades** unless you scan the wrapper repo or add a YAML lens rule for your internal library. |
+| **Strict fail-closed role drafts:** Never passes `--allow-inferred` for GCP IAM or Azure RBAC exports. If any operation isn't catalog-verified, role export aborts instead of guessing a permission. | **An empty report is not a security proof:** Dynamic reflection or shelling out to external CLI binaries won't appear in an AST scan. |
+
+---
+
+## What's included in `stackgenhq/cce-action@v1`
+
+| Workflow / Action | When to use it | What it produces |
+|---|---|---|
+| **Pull-Request Cloud API Diff** (`stackgenhq/cce-action/.github/workflows/pr-review.yml@v1`) | On every `pull_request` | Base-vs-head Cloud API diff, sticky PR comment (`+Added / −Removed`), SARIF upload, and optional `fail-new: true` gate |
+| **Repository Scan & Policy Drafts** (`stackgenhq/cce-action@v1` or `scan.yml@v1`) | On `push` or inside an existing CI job | Call-site report (`scan.json`), starter `aws-iam.json` / strict `gcp-iam.yaml` / strict `azure-rbac.json` drafts, and `esbom.json` |
+| **IAM Access Request Receipt** (`stackgenhq/cce-action/access-request@v1`) | When opening a platform/IAM review ticket | Commit-pinned `cce-access-request/v1` JSON with deduplicated operations, call-site counts, and `lens_sha256` |
+| **First-Run Quickstart Bundle** (`stackgenhq/cce-action/quickstart@v1`) | Evaluating CCE on an unfamiliar repo | Self-contained HTML report, Cloud API BOM, SARIF, lens lockfile, and suggested GitHub workflow |
+| **Lens Gate 0 Verification** (`stackgenhq/cce-action/lens-verify@v1`) | On PRs to your organization's custom lens YAML | Fixture diff verdict (`verdict=ok` or `regression`, `newly-mapped-count`, `regressed-count`) that fails on regressions |
 
 ---
 
 ## Quick start
 
-### 1. Inventory Cloud APIs on every push
+### 1. Catch new Cloud API calls on every Pull Request (most popular)
 
 ```yaml
-name: CCE
-on: [push, pull_request]
+name: Cloud API PR Review
+on: [pull_request]
 permissions:
   contents: read
   packages: read
+  pull-requests: write
+  security-events: write
+
 jobs:
-  scan:
-    uses: stackgenhq/cce-action/.github/workflows/scan.yml@v1
+  cloud-api-diff:
+    uses: stackgenhq/cce-action/.github/workflows/pr-review.yml@v1
     with:
       language: AUTO
+      fail-new: false # set true to block PRs that add unreviewed cloud operations
 ```
 
-Or run the composite action as a step inside an existing job:
+### 2. Scan a repository inside an existing job
 
 ```yaml
 - uses: actions/checkout@v4
 - uses: stackgenhq/cce-action@v1
+  id: cce
   with:
     language: AUTO
     filter: cloud
 ```
 
-### 2. Review Cloud API diffs on every pull request
-
-```yaml
-jobs:
-  cloud-api-review:
-    uses: stackgenhq/cce-action/.github/workflows/pr-review.yml@v1
-    with:
-      language: AUTO
-      fail-new: false
-```
-
-### 3. Generate an IAM access request or first-run quickstart bundle
-
-```yaml
-# Evidence artifact for IAM / security review
-- uses: stackgenhq/cce-action/access-request@v1
-  with:
-    service: payments-api
-
-# Shareable HTML + BOM + SARIF evaluation bundle
-- uses: stackgenhq/cce-action/quickstart@v1
-  with:
-    path: .
-```
-
-### 4. Apply a custom organization lens
+### 3. Map internal SDK wrappers or tech debt with a custom lens
 
 ```yaml
 - uses: actions/checkout@v4
@@ -108,7 +98,21 @@ jobs:
     lens-required: true
 ```
 
-Explore complete, copy-pasteable workflows in [`examples/`](examples/) and the **[Developer guide](https://stackgenhq.github.io/cce-action/)**.
+### 4. Generate an IAM review receipt or first-run HTML bundle
+
+```yaml
+# Commit-pinned operation receipt to attach to an IAM / Terraform PR
+- uses: stackgenhq/cce-action/access-request@v1
+  with:
+    service: payments-api
+
+# One-shot HTML report + Cloud API BOM + SARIF evaluation bundle
+- uses: stackgenhq/cce-action/quickstart@v1
+  with:
+    path: .
+```
+
+See copy-pasteable workflows in [`examples/`](examples/), the **[live reference repository (`Code-Context-Engine/esbom-reference-demo`)](https://github.com/Code-Context-Engine/esbom-reference-demo)**, and the **[Developer guide](https://stackgenhq.github.io/cce-action/)**.
 
 ---
 
