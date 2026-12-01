@@ -1,8 +1,10 @@
 # StackGen CCE Scan
 
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-StackGen%20CCE%20Scan-blue?logo=github)](https://github.com/marketplace/actions/stackgen-cce-scan)
+[![Self-test](https://github.com/stackgenhq/cce-action/actions/workflows/self-test.yml/badge.svg)](https://github.com/stackgenhq/cce-action/actions/workflows/self-test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**[Developer guide and examples](https://stackgenhq.github.io/cce-action/)** · [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan) · [Workflow examples](examples/) · [CCE documentation](https://appcd-dev.github.io/cce/)
+**[Developer guide and examples](https://stackgenhq.github.io/cce-action/)** · [Live E-SBOM Demo](https://github.com/Code-Context-Engine/esbom-reference-demo) · [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan) · [Workflow examples](examples/) · [CCE documentation](https://appcd-dev.github.io/cce/)
 
 **Turn source code into Cloud API evidence inside GitHub Actions.**
 
