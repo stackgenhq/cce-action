@@ -40,7 +40,7 @@ inputs:
   image:
     description: Container image used to install cce (Gate 0 requires CCE 0.0.38 or newer)
     required: false
-    default: ghcr.io/stackgenhq/cce:0.0.58
+    default: ghcr.io/stackgenhq/cce:0.0.59
   upload-artifact:
     description: Upload the verdict JSON even when verification fails
     required: false

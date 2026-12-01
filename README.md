@@ -138,7 +138,7 @@ See copy-pasteable workflows in [`examples/`](examples/), the **[live reference 
 | `scan-timeout` | `0` | Wall-clock timeout in seconds for large repositories (`0` = no limit) |
 | `diagnostics` | `false` | Opt in to sending unresolved method signatures to StackGen (`false` by default) |
 | `log-level` | `info` | `debug`, `info`, `warn`, or `error` |
-| `image` | `ghcr.io/stackgenhq/cce:0.0.58` | Tested CCE container image used to install the CLI |
+| `image` | `ghcr.io/stackgenhq/cce:0.0.59` | Tested CCE release version (installed via SHA-256-pinned & SLSA-attested release tarball by default, or custom container image override) |
 
 ## Outputs
 

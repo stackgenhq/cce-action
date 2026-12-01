@@ -38,7 +38,7 @@ on:
       image:
         description: CCE container image (Gate 0 requires 0.0.38 or newer)
         type: string
-        default: ghcr.io/stackgenhq/cce:0.0.58
+        default: ghcr.io/stackgenhq/cce:0.0.59
       upload-artifact:
         description: Upload verdict JSON even when verification fails
         type: boolean

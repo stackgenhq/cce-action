@@ -10,7 +10,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # 1. Verify all 4 platform entries exist in scripts/cce-checksums.txt with valid 64-hex SHA-256 digests.
 for target in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
-  art="cce_0.0.58_${target}.tar.gz"
+  art="cce_0.0.59_${target}.tar.gz"
   sha="$(awk -v a="$art" '$2 == a {print $1}' "$checksums")"
   if [[ ! "$sha" =~ ^[a-f0-9]{64}$ ]]; then
     echo "FAIL: missing or malformed SHA-256 for $art in $checksums" >&2
@@ -24,20 +24,20 @@ os="$(uname -s | tr '[:upper:]' '[:lower:]')"
 arch="$(uname -m)"
 [[ "$arch" == "x86_64" ]] && arch="amd64"
 [[ "$arch" == "aarch64" ]] && arch="arm64"
-art="cce_0.0.58_${os}_${arch}.tar.gz"
+art="cce_0.0.59_${os}_${arch}.tar.gz"
 
-mkdir -p "$tmp/pkg" "$tmp/mirror/v0.0.58" "$tmp/bin"
+mkdir -p "$tmp/pkg" "$tmp/mirror/v0.0.59" "$tmp/bin"
 cat > "$tmp/pkg/cce" <<'SH'
 #!/usr/bin/env bash
-echo "0.0.58 (test)"
+echo "0.0.59 (test)"
 SH
 chmod +x "$tmp/pkg/cce"
-tar -czf "$tmp/mirror/v0.0.58/$art" -C "$tmp/pkg" cce
+tar -czf "$tmp/mirror/v0.0.59/$art" -C "$tmp/pkg" cce
 
 if command -v sha256sum >/dev/null 2>&1; then
-  good_sha="$(sha256sum "$tmp/mirror/v0.0.58/$art" | awk '{print $1}')"
+  good_sha="$(sha256sum "$tmp/mirror/v0.0.59/$art" | awk '{print $1}')"
 else
-  good_sha="$(shasum -a 256 "$tmp/mirror/v0.0.58/$art" | awk '{print $1}')"
+  good_sha="$(shasum -a 256 "$tmp/mirror/v0.0.59/$art" | awk '{print $1}')"
 fi
 printf '%s  %s\n' "$good_sha" "$art" > "$tmp/good-checksums.txt"
 
@@ -50,7 +50,7 @@ GITHUB_PATH="$tmp/path.txt" \
   bash "$installer"
 
 test -x "$tmp/bin/cce"
-grep -Fxq "version=0.0.58" "$tmp/out.txt"
+grep -Fxq "version=0.0.59" "$tmp/out.txt"
 grep -Fxq "binary-sha256=$good_sha" "$tmp/out.txt"
 echo "PASS: valid SHA-256 archive verified and installed"
 

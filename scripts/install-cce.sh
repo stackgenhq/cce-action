@@ -11,7 +11,7 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 checksums_file="${CCE_CHECKSUMS_FILE:-${script_dir}/cce-checksums.txt}"
-default_version="0.0.58"
+default_version="0.0.59"
 image="${INPUT_IMAGE:-ghcr.io/stackgenhq/cce:${default_version}}"
 release_base_url="${CCE_RELEASE_BASE_URL:-https://releases.stackgen.com/binaries/cce}"
 install_dir="${CCE_INSTALL_DIR:-$HOME/.local/bin}"
@@ -103,9 +103,16 @@ if [[ -n "$target_version" && -n "$expected_sha256" ]]; then
   fi
   echo "Verified SHA-256 (${actual_sha256}) for ${artifact_name}"
 
-  # Optional GitHub Artifact Attestation verification when requested or available.
-  if [[ "${INPUT_VERIFY_ATTESTATION:-false}" == "true" ]] && command -v gh >/dev/null 2>&1; then
-    gh attestation verify "$archive_path" --repo appcd-dev/cce
+  # Verify SLSA / Sigstore GitHub Artifact Attestation when downloading from HTTPS.
+  if [[ ! "$download_url" =~ ^file:// ]] && command -v gh >/dev/null 2>&1; then
+    if [[ "${INPUT_VERIFY_ATTESTATION:-false}" == "true" ]]; then
+      GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}" gh attestation verify "$archive_path" --repo appcd-dev/cce
+      echo "Verified SLSA build provenance attestation for ${artifact_name}"
+    elif [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then
+      if GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}" gh attestation verify "$archive_path" --repo appcd-dev/cce >/dev/null 2>&1; then
+        echo "Verified SLSA build provenance attestation for ${artifact_name}"
+      fi
+    fi
   fi
 
   mkdir -p "$install_dir"
