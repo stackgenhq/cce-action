@@ -1,6 +1,8 @@
 # cce-action
 
-**[Developer guide and examples](https://stackgenhq.github.io/cce-action/)** · [Workflow examples](examples/) · [CCE documentation](https://appcd-dev.github.io/cce/)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-StackGen%20CCE%20Scan-blue?logo=github)](https://github.com/marketplace/actions/stackgen-cce-scan)
+
+**[Developer guide and examples](https://stackgenhq.github.io/cce-action/)** · [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan) · [Workflow examples](examples/) · [CCE documentation](https://appcd-dev.github.io/cce/)
 
 GitHub Action and reusable workflows that run [StackGen CCE](https://appcd-dev.github.io/cce/) against the repository where the workflow is running.
 
@@ -217,7 +219,7 @@ or checking the repo size in a prior step.
 
 ## Versioning
 
-Use a major tag (`@v1`) or a pinned release (`@v0.3.0`). The action's default image is fixed to its tested CLI release; override `image` (for example `ghcr.io/stackgenhq/cce:0.0.38`) when you deliberately need another CLI.
+Use a major tag (`@v1`) or a pinned release (`@v0.3.1`). The action's default image is fixed to its tested CLI release; override `image` (for example `ghcr.io/stackgenhq/cce:0.0.38`) when you deliberately need another CLI.
 
 Releases are cut from the **Release** workflow (Actions tab -> Run workflow on
 `main`). The workflow refuses to release unless Self-test is green for the

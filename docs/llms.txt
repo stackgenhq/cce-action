@@ -41,4 +41,5 @@ CCE Action requires no CCE account. Diagnostics are off by default. Static resul
 - [Access-request reusable workflow](https://raw.githubusercontent.com/stackgenhq/cce-action/main/.github/workflows/access-request.yml): Checkout and artifact-upload wrapper.
 - [Quickstart reusable workflow](https://raw.githubusercontent.com/stackgenhq/cce-action/main/.github/workflows/quickstart.yml): Quickstart wrapper contract.
 - [Lens verification reusable workflow](https://raw.githubusercontent.com/stackgenhq/cce-action/main/.github/workflows/lens-verify.yml): Lens Gate 0 wrapper contract.
+- [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan): Published GitHub Action listing for StackGen CCE Scan.
 - [Source repository](https://github.com/stackgenhq/cce-action): Issues, releases, license, and implementation source.

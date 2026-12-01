@@ -22,7 +22,7 @@ jobs:
       filter: cloud
 ```
 
-Open the workflow run and download the `cce-results` artifact. Use `@v0.3.0` instead of `@v1` when you want an exact action release.
+Open the workflow run and download the `cce-results` artifact. Use `@v0.3.1` instead of `@v1` when you want an exact action release.
 
 ## Use inside an existing job
 
@@ -230,6 +230,7 @@ For large repositories, scan a subdirectory or set `scan-timeout` so CI remains 
 
 ## References
 
+- [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan)
 - [Action repository](https://github.com/stackgenhq/cce-action)
 - [Complete inputs and outputs](https://github.com/stackgenhq/cce-action#inputs)
 - [CCE documentation](https://appcd-dev.github.io/cce/)

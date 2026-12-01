@@ -1,4 +1,4 @@
-name: CCE scan
+name: StackGen CCE Scan
 description: Install StackGen CCE and scan the current repository for cloud entitlements and minimum IAM/RBAC permissions.
 author: StackGen
 
