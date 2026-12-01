@@ -1,35 +1,50 @@
-# cce-action
+# StackGen CCE Scan
 
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-StackGen%20CCE%20Scan-blue?logo=github)](https://github.com/marketplace/actions/stackgen-cce-scan)
 
 **[Developer guide and examples](https://stackgenhq.github.io/cce-action/)** · [GitHub Marketplace](https://github.com/marketplace/actions/stackgen-cce-scan) · [Workflow examples](examples/) · [CCE documentation](https://appcd-dev.github.io/cce/)
 
-GitHub Action and reusable workflows that run [StackGen CCE](https://appcd-dev.github.io/cce/) against the repository where the workflow is running.
+**Turn source code into Cloud API evidence inside GitHub Actions.**
 
-Both the composite action and the reusable workflow install `cce` by pulling
-[`ghcr.io/stackgenhq/cce`](https://github.com/stackgenhq/homebrew-stackgen/pkgs/container/cce)
-and copying `/usr/local/bin/cce` onto `PATH`. That replaces the previous
-Homebrew formula download and works on linux amd64 and arm64 runners. Each
-action release defaults to the CCE image version its self-tests exercised
-(currently `0.0.38`), rather than the moving `latest` tag; `image` remains an
-explicit override.
+`StackGen CCE Scan` runs [StackGen CCE (Cloud Code Entitlements)](https://appcd-dev.github.io/cce/) on your repository to discover the AWS, Google Cloud, and Azure APIs your Go, Python, Java, and JavaScript code actually calls—linking every operation to its exact file and line number.
 
-By default it attempts to export AWS IAM, GCP IAM, Azure RBAC, and
-cloud-neutral E-SBOM artifacts. GCP IAM and Azure RBAC exports use the CLI's
-**strict** permission mapping: the action does not pass `--allow-inferred`.
-If any GCP or Azure entitlement with a resource and operation needs an
-`sdk_inferred` permission, the entire role export for that provider fails;
-no partial or guessed role is published, and its output path is empty. This
-applies even when the report mixes catalog-mapped and unknown operations.
-The scan report (and other successful exports) remains available, and the
-step does not fail solely because a policy cannot be derived. Check the
-`gcp-iam-path` / `azure-rbac-path` output before consuming a role. Azure uses
-the same strict behavior because its inferred RBAC actions carry the same
-risk of publishing an unverified permission. AWS IAM and E-SBOM behavior is
-unchanged. `fail-on-empty` checks the report's entitlement count, **not**
-whether a provider role was exported.
+---
+
+## Why teams use StackGen CCE Scan
+
+Cloud usage is usually scattered across SDK calls, tickets, and over-broad IAM policies. When someone asks *"What cloud services does this repo use?"* or *"Why does this service need that IAM role?"*, the answer shouldn't require a manual code audit.
+
+- **See what your code actually calls**: Generate an up-to-date Cloud API inventory and Entitlement SBOM (E-SBOM) directly from source code on every push.
+- **Catch cloud permission changes in code review**: See added and removed Cloud API operations on every pull request before merge—not when a deployment fails or an audit flags an over-privileged role.
+- **Ground least-privilege IAM & RBAC in evidence**: Give security and platform reviewers call-site evidence and baseline AWS IAM, GCP IAM, and Azure RBAC policy drafts tied to a specific commit.
+- **Map internal SDK wrappers and tech debt**: Teach CCE your organization's platform libraries, custom cloud wrappers, or migration categories with declarative **lenses**—no application code changes required.
+- **Adopt with zero friction or lock-in**: Runs locally on your GitHub Actions runner with no StackGen account and no cloud credentials. Telemetry/diagnostics are off by default, and reports stay in your workflow artifacts.
+
+---
+
+## What you get
+
+| Capability | What it produces | Why it matters |
+|------------|------------------|----------------|
+| **Repository Scan** (`stackgenhq/cce-action@v1` or `scan.yml`) | Source-linked Cloud API report (JSON), cloud-neutral E-SBOM, and strict AWS IAM, GCP IAM, and Azure RBAC policy exports | Establish a continuous baseline of cloud dependencies and minimum required permissions per service |
+| **Pull-Request Cloud API Review** (`pr-review.yml`) | Base-vs-head Cloud API diff, sticky PR summary comment, GitHub Code Scanning SARIF, and optional policy gates | Review newly introduced cloud APIs alongside the code change that introduced them |
+| **IAM Access Request** (`stackgenhq/cce-action/access-request@v1`) | Versioned `cce-access-request/v1` artifact with deduplicated operations, call-site counts, and commit provenance | Replace guesswork in IAM ticket reviews with verifiable source evidence |
+| **Quickstart Bundle** (`stackgenhq/cce-action/quickstart@v1`) | First-run Cloud API BOM, shareable HTML report, SARIF, lens lockfile, and tailored GitHub workflow | Evaluate CCE on any repository in a single run and share human-readable findings immediately |
+| **Lens Verification (Gate 0)** (`stackgenhq/cce-action/lens-verify@v1`) | Deterministic before/after verdict showing newly mapped operations and any regressions | Evolve organization-wide custom lenses safely with automated CI regression checks |
+
+---
+
+## Built for high-trust reviews
+
+- **No guessed permissions in strict roles**: GCP IAM and Azure RBAC role exports use strict catalog mapping—if an operation cannot be verified without inference, no partial or guessed role is emitted.
+- **Tamper-evident custom lenses**: Local lenses are SHA-256 hashed automatically, and remote HTTPS lenses require an explicit SHA-256 pin before any rules are loaded.
+- **Evidence, not blind automation**: Static analysis shows what source code references so engineers and reviewers can scope resources, validate runtime requirements, and approve policies with confidence.
+
+---
 
 ## Quick start
+
+### 1. Inventory Cloud APIs on every push
 
 ```yaml
 name: CCE
@@ -44,55 +59,17 @@ jobs:
       language: AUTO
 ```
 
-Or inside an existing (host) job. This pulls the image once and copies `cce`
-onto `PATH`:
+Or run the composite action as a step inside an existing job:
 
 ```yaml
 - uses: actions/checkout@v4
 - uses: stackgenhq/cce-action@v1
   with:
-    language: GO
+    language: AUTO
     filter: cloud
 ```
 
-See [`examples/scan.yml`](examples/scan.yml).
-
-## Use a custom lens
-
-A lens teaches CCE your organization's SDK wrappers or inventory categories.
-Use a workspace-relative path; the action hashes the local file and passes the
-pin to CCE automatically. Custom providers such as `TECH_DEBT` need
-`filter: all`.
-
-```yaml
-- uses: actions/checkout@v4
-- uses: stackgenhq/cce-action@v1
-  id: cce
-  with:
-    language: AUTO
-    lens: .cce/tech-debt.yaml
-    filter: all
-    # Optional: scan a built-in baseline and fail unless this lens adds a
-    # unique provider/resource/operation mapping.
-    lens-required: true
-```
-
-The step outputs `lens-file-sha256` and, when requested,
-`lens-new-operation-count`. For a mutable HTTPS lens, supply the expected hash
-so changed content fails before any rules load:
-
-```yaml
-- uses: stackgenhq/cce-action@v1
-  with:
-    lens: https://example.com/approved-lens.yaml
-    lens-sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-    filter: all
-```
-
-## Cloud API review on every PR
-
-The reusable PR workflow handles base/head worktrees, Markdown and JSON diffs,
-a paginated sticky comment, SARIF, artifacts, and optional policy gates:
+### 2. Review Cloud API diffs on every pull request
 
 ```yaml
 jobs:
@@ -100,73 +77,38 @@ jobs:
     uses: stackgenhq/cce-action/.github/workflows/pr-review.yml@v1
     with:
       language: AUTO
-      lens: .cce/cloud.yaml # optional
-      filter: all          # use all for custom lens providers
       fail-new: false
 ```
 
-Set `comment: false` for a read-only workflow. Comment and SARIF publication
-are skipped for fork PRs, where the token normally cannot write. The workflow
-outputs added/removed counts and report paths.
-
-## Access requests, quickstart, and lens Gate 0
-
-Generate a versioned IAM-review artifact without hand-writing CLI or upload
-steps:
+### 3. Generate an IAM access request or first-run quickstart bundle
 
 ```yaml
+# Evidence artifact for IAM / security review
 - uses: stackgenhq/cce-action/access-request@v1
   with:
     service: payments-api
-    lens: .cce/cloud.yaml
-```
 
-Outputs include `access-request-path`, `operation-count`, `commit`, and
-`lens-file-sha256`. The reusable `access-request.yml` wraps checkout and upload.
-Cross-repository notification remains a separate, explicit IAM-repository
-integration; this action does not require a cross-repo token.
-
-For a shareable first-run bundle (Cloud API BOM, HTML, SARIF, lens lockfile,
-and a suggested CI workflow):
-
-```yaml
+# Shareable HTML + BOM + SARIF evaluation bundle
 - uses: stackgenhq/cce-action/quickstart@v1
   with:
     path: .
 ```
 
-Lens repositories can run deterministic Gate 0 on every lens PR:
+### 4. Apply a custom organization lens
 
 ```yaml
-jobs:
-  lens-gate:
-    uses: stackgenhq/cce-action/.github/workflows/lens-verify.yml@v1
-    with:
-      fixture: testdata/lens-fixture
-      current: current.yaml
-      candidate: candidate.yaml
+- uses: actions/checkout@v4
+- uses: stackgenhq/cce-action@v1
+  with:
+    language: AUTO
+    lens: .cce/platform-wrappers.yaml
+    filter: all
+    lens-required: true
 ```
 
-The gate uploads verdict evidence even on failure and reports newly mapped and
-regressed rows in the job summary. Regressions fail by default. Local current
-and candidate lenses are hashed automatically; HTTPS lenses require their
-respective SHA-256 inputs. These workflows and subactions require CCE `0.0.38`
-or newer and fail with an upgrade message when an older preinstalled binary
-lacks the command.
+Explore complete, copy-pasteable workflows in [`examples/`](examples/) and the **[Developer guide](https://stackgenhq.github.io/cce-action/)**.
 
-See [`examples/`](examples/) for complete workflow snippets.
-
-## Diagnostics (off by default)
-
-CCE field diagnostics are **disabled** unless you set `diagnostics: true`.
-
-When enabled, CCE posts unresolved method signatures to StackGen so the next release can close mapper gaps. Leave this off for normal product CI. Opt in only when you intend to contribute those signatures (for example a dedicated fuzz harness).
-
-Prefer `diagnostics: true` with the default `log-level: info` over
-`log-level: debug` when scanning large repositories. Debug streams one line
-per unmapped SDK call; in fuzz runs SDK-heavy repos produced tens of MB of
-log lines in a single scan (141k lines / 47MB for one Java monorepo), which
-can slow CI log ingestion.
+---
 
 ## Inputs
 
@@ -174,64 +116,36 @@ can slow CI log ingestion.
 |-------|---------|-------------|
 | `path` | `.` | Directory to scan |
 | `language` | `AUTO` | `GO`, `PYTHON`, `JAVA`, `JAVASCRIPT`, or `AUTO` |
-| `filter` | `cloud` | `cloud` or `all` |
+| `filter` | `cloud` | `cloud` (built-in cloud providers) or `all` (include custom lens providers) |
 | `format` | `json` | Primary report format |
-| `output-dir` | `cce-results` | Where reports are written |
-| `diagnostics` | `false` | Opt in to StackGen field diagnostics |
-| `lens` | empty | Workspace-relative lens YAML or HTTPS URL |
-| `lens-sha256` | empty | Expected lens bytes hash; required for HTTPS, automatic for local files |
-| `lens-required` | `false` | Fail if the lens adds no unique operations (JSON; scans a baseline) |
-| `export-policies` | `true` | Export aws-iam / gcp-iam / azure-rbac / esbom |
-| `fail-on-empty` | `false` | Fail when entitlements == 0 |
-| `log-level` | `info` | `debug`, `info`, `warn`, `error` |
-| `scan-timeout` | `0` | Wall-clock seconds allowed for the cce scan itself (0 = no limit) |
-| `image` | `ghcr.io/stackgenhq/cce:0.0.38` | Action-tested CCE image; override to select another CLI |
+| `output-dir` | `cce-results` | Directory where reports and policy drafts are written |
+| `export-policies` | `true` | Export `aws-iam`, `gcp-iam`, `azure-rbac`, and `esbom` |
+| `fail-on-empty` | `false` | Fail when total entitlements found is `0` |
+| `lens` | empty | Workspace-relative custom lens YAML or pinned HTTPS URL |
+| `lens-sha256` | empty | Expected SHA-256 digest (required for HTTPS lenses; automatic for local files) |
+| `lens-required` | `false` | Fail unless the custom lens adds unique operations over the built-in baseline |
+| `scan-timeout` | `0` | Wall-clock timeout in seconds for large repositories (`0` = no limit) |
+| `diagnostics` | `false` | Opt in to sending unresolved method signatures to StackGen (`false` by default) |
+| `log-level` | `info` | `debug`, `info`, `warn`, or `error` |
+| `image` | `ghcr.io/stackgenhq/cce:0.0.38` | Tested CCE container image used to install the CLI |
 
 ## Outputs
 
 | Output | Description |
 |--------|-------------|
-| `version` | Installed `cce` version |
-| `image` | Image used for install, or `preinstalled` |
-| `report-path` | Primary scan report |
-| `aws-iam-path` | AWS IAM policy JSON, or empty |
-| `gcp-iam-path` | GCP custom role YAML only if all relevant permissions are catalog-mapped; otherwise empty |
-| `azure-rbac-path` | Azure role JSON only if all relevant actions are catalog-mapped; otherwise empty |
-| `esbom-path` | Cloud-neutral E-SBOM JSON, or empty |
-| `entitlement-count` | Total entitlements in the report |
-| `lens-file-sha256` | Verified local digest or configured remote lens pin |
-| `lens-new-operation-count` | Unique operations added by the lens when `lens-required` is true |
+| `report-path` | Path to the primary scan report |
+| `entitlement-count` | Total entitlements found in the report |
+| `aws-iam-path` | Path to the AWS IAM policy JSON (or empty) |
+| `gcp-iam-path` | Path to the strict GCP custom role YAML (empty if any permission is unverified) |
+| `azure-rbac-path` | Path to the strict Azure RBAC role JSON (empty if any action is unverified) |
+| `esbom-path` | Path to the cloud-neutral E-SBOM JSON (or empty) |
+| `lens-file-sha256` | Verified SHA-256 digest of the active lens |
+| `lens-new-operation-count` | Unique operations added by the lens when `lens-required: true` |
+| `version` | Installed `cce` CLI version |
+| `image` | Container image used to install `cce` (or `preinstalled`) |
 
-## Large repositories
+## Requirements & Versioning
 
-A scan that grows with the repository can outlast a job's `timeout-minutes`
-before producing any report (observed: a 143k-file Java monorepo scanned for
-14 minutes, was cancelled by the workflow timeout, and uploaded nothing).
-Set `scan-timeout` so oversized repos fail fast with an actionable error
-instead of burning the whole job budget, and consider scanning subdirectories
-or checking the repo size in a prior step.
+- **Runner**: Linux runner with Docker (`ubuntu-latest`) and `packages: read` permission to pull [`ghcr.io/stackgenhq/cce`](https://github.com/stackgenhq/homebrew-stackgen/pkgs/container/cce).
+- **Versioning**: Use `@v1` to track compatible updates on the v1 line, or pin an exact release tag (`@v0.3.1`).
 
-## Requirements
-
-- Linux runner with Docker (`ubuntu-latest`)
-- `actions/checkout` before the composite action (the reusable workflow does this for you)
-- Network access to pull `ghcr.io/stackgenhq/cce` ([package page](https://github.com/stackgenhq/homebrew-stackgen/pkgs/container/cce))
-
-## Versioning
-
-Use a major tag (`@v1`) or a pinned release (`@v0.3.1`). The action's default image is fixed to its tested CLI release; override `image` (for example `ghcr.io/stackgenhq/cce:0.0.38`) when you deliberately need another CLI.
-
-Releases are cut from the **Release** workflow (Actions tab -> Run workflow on
-`main`). The workflow refuses to release unless Self-test is green for the
-exact commit being released. Leave the version input empty and the next
-version is derived from the commit subjects since the last tag
-(`feat`/`feat!` -> minor bump, `fix` -> patch bump; on the 0.x line a breaking
-change bumps minor, not major), or pass an explicit version like `v0.2.0`.
-The moving major tag (`v1` by default) is re-pointed at the release, and the
-release notes list the classified commits. The same logic can be previewed
-locally:
-
-```bash
-GITHUB_REPOSITORY=stackgenhq/cce-action GITHUB_SHA=$(git rev-parse HEAD) \
-  bash .github/scripts/cut-release.sh --dry-run
-```
