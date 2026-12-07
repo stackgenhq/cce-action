@@ -103,6 +103,10 @@ if [[ -f "$workflow_source" ]]; then
   cp "$workflow_source" "$workflow_path"
 fi
 
+# Newer CLIs write unmapped cloud-shaped calls next to the BOM (local only).
+gaps_path=""
+[[ -f "${output_dir}/cce-gaps.json" ]] && gaps_path="${output_dir}/cce-gaps.json"
+
 entitlement_count=0
 if command -v jq >/dev/null 2>&1; then
   entitlement_count="$(jq -r '.summary.total_entitlements // 0' "$bom_path")"
@@ -132,6 +136,7 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "lens-lock-path=$lens_lock_path"
     echo "workflow-path=$workflow_path"
     echo "entitlement-count=$entitlement_count"
+    echo "gaps-path=$gaps_path"
   } >> "$GITHUB_OUTPUT"
 fi
 
@@ -144,6 +149,9 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "- HTML report: \`$html_path\`"
     echo "- SARIF: \`$sarif_path\`"
     echo "- Lens lockfile: \`$lens_lock_path\`"
+    if [[ -n "$gaps_path" ]]; then
+      echo "- Unmapped cloud calls (catalog gaps): \`$gaps_path\` (local only)"
+    fi
     if [[ -n "$workflow_path" ]]; then
       echo "- CI workflow: \`$workflow_path\` (source workflow left untouched)"
     else

@@ -136,7 +136,7 @@ See copy-pasteable workflows in [`examples/`](examples/), the **[live reference 
 | `lens-sha256` | empty | Expected SHA-256 digest (required for HTTPS lenses; automatic for local files) |
 | `lens-required` | `false` | Fail unless the custom lens adds unique operations over the built-in baseline |
 | `scan-timeout` | `0` | Wall-clock timeout in seconds for large repositories (`0` = no limit) |
-| `diagnostics` | `false` | Opt in to sending unresolved method signatures to StackGen (`false` by default) |
+| `diagnostics` | `false` | Opt in to sharing unresolved method signatures with StackGen to improve the built-in catalog. When `false`, the action also sets `DO_NOT_TRACK=1` so the CLI sends nothing |
 | `log-level` | `info` | `debug`, `info`, `warn`, or `error` |
 | `image` | `ghcr.io/stackgenhq/cce:0.0.59` | Tested CCE release version (installed via SHA-256-pinned & SLSA-attested release tarball by default, or custom container image override) |
 
@@ -157,6 +157,8 @@ See copy-pasteable workflows in [`examples/`](examples/), the **[live reference 
 | `attestation-url` | GitHub Artifact Attestation verification URL when `attest: true` |
 | `lens-file-sha256` | Verified SHA-256 digest of the active lens |
 | `lens-new-operation-count` | Unique operations added by the lens when `lens-required: true` |
+| `gaps-path` | Local `cce-gaps.json` listing unmapped cloud-shaped calls (empty when there are none or the CLI predates the feature). Stays in your workflow artifacts |
+| `gap-count` | Distinct unmapped call signatures in `gaps-path` |
 | `version` | Installed `cce` CLI version |
 | `image` | Container image used to install `cce` (or `preinstalled`) |
 

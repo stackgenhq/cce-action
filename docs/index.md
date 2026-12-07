@@ -221,7 +221,7 @@ A lens is YAML that teaches CCE to recognize internal SDKs, legacy clients, or o
     lens-required: true
 ```
 
-Use `filter: all` for custom providers such as `TECH_DEBT`. `lens-required: true` compares against a built-in baseline and fails when the lens adds no unique operations. Outputs include `lens-file-sha256` and `lens-new-operation-count`.
+Use `filter: all` for custom providers such as `TECH_DEBT`. `lens-required: true` compares against a built-in baseline and fails when the lens adds no unique operations. Outputs include `lens-file-sha256` and `lens-new-operation-count`. `gaps-path` lists the calls neither the lens nor the built-in catalog mapped, which is a good starting point for the next lens rule.
 
 ## Requirements and common inputs
 
@@ -242,7 +242,8 @@ For large repositories, scan a subdirectory or set `scan-timeout` so CI remains 
 - An empty report does not prove that no Cloud APIs or permissions are used.
 - IAM access requests are review input, not ready-to-deploy policies.
 - Reviewers remain responsible for resource scope, runtime needs, and final approval.
-- Field diagnostics are disabled unless `diagnostics: true` is explicitly set.
+- Field diagnostics are disabled unless `diagnostics: true` is explicitly set; otherwise the action passes `DO_NOT_TRACK=1` to the CLI.
+- Unmapped cloud-shaped calls are written to a local `cce-gaps.json` (output `gaps-path`) when the installed CLI supports it. The file never leaves your workflow artifacts; share it in a [cce-action issue](https://github.com/stackgenhq/cce-action/issues) if you want a mapping added.
 
 ## References
 

@@ -15,7 +15,8 @@ Thank you for contributing to `stackgenhq/cce-action`!
 ## Development & Verification Guidelines
 
 1. **Keep security defaults fail-closed**:
-   - Field diagnostics must remain off by default (`diagnostics: "false"`).
+   - Field diagnostics must remain off by default (`diagnostics: "false"`), with `DO_NOT_TRACK=1` passed to the CLI unless the caller opts in.
+   - New CLI flags must be feature-detected (`cce --help | grep -q -- '--flag'`) so older pinned CLI versions keep working.
    - Remote custom lenses must use `https://` and require an explicit `lens-sha256` digest pin.
    - GCP IAM and Azure RBAC policy exports must never pass `--allow-inferred`.
    - Pull-request review workflows must skip sticky comment and SARIF writes on untrusted fork PRs where the token cannot safely write.

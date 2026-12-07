@@ -2,6 +2,9 @@
 # Runs cce against INPUT_PATH and optionally exports provider policies and
 # in-toto Statement v1 E-SBOM envelopes.
 # Diagnostics stay off unless CCE_DIAGNOSTICS=true (set from the action input).
+# Catalog gaps (cloud-shaped calls CCE could not map) are always written to a
+# local file when the installed CLI supports it; that file is never uploaded
+# anywhere except your own workflow artifacts.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,12 +54,25 @@ fi
 mkdir -p "$output_dir"
 report_path="${output_dir}/scan.${format}"
 
+# Newer CLIs can write unmapped cloud-shaped calls to a local JSON file. Detect
+# the flag so older pinned CLI versions keep working unchanged.
+gaps_path=""
+gaps_args=()
+cce_help="$(cce --help 2>&1 || true)"
+if grep -q -- '--gaps-output' <<<"$cce_help"; then
+  gaps_path="${output_dir}/cce-gaps.json"
+  gaps_args=(--gaps-output "$gaps_path")
+fi
+
 # One DEBUG line per unmapped call: SDK-heavy repos produced tens of MB of log
 # lines in fuzz runs (141k lines / 47MB for one Java monorepo), which can stall
-# CI log ingestion. diagnostics=true ships unmapped signatures to the Stackgen
-# ingest endpoint instead, without the log flood.
+# CI log ingestion. The local gaps file carries the same signal without the flood.
 if [[ "$log_level" == "debug" ]]; then
-  echo "::warning::log-level=debug streams one DEBUG line per unmapped SDK call; large or SDK-heavy repos can produce tens of MB of logs and may slow CI log ingestion. Prefer diagnostics=true with log-level=info."
+  if [[ -n "$gaps_path" ]]; then
+    echo "::warning::log-level=debug streams one DEBUG line per unmapped SDK call; large or SDK-heavy repos can produce tens of MB of logs and may slow CI log ingestion. Unmapped calls are already summarized in $gaps_path; prefer log-level=info."
+  else
+    echo "::warning::log-level=debug streams one DEBUG line per unmapped SDK call; large or SDK-heavy repos can produce tens of MB of logs and may slow CI log ingestion. Prefer log-level=info."
+  fi
 fi
 
 if [[ "$lens_required" == "true" && -z "$lens" ]]; then
@@ -99,7 +115,7 @@ if [[ -n "$lens" ]]; then
     lens_sha256="$actual_sha"
     lens_file_sha256="$actual_sha"
   fi
-  if ! cce --help 2>&1 | grep -q -- '--mapper-sha256'; then
+  if ! grep -q -- '--mapper-sha256' <<<"$cce_help"; then
     echo "::error::Pinned lenses require CCE >= 0.0.38; set image to ghcr.io/stackgenhq/cce:0.0.38 or newer."
     exit 1
   fi
@@ -120,6 +136,7 @@ run_scan() {
     --log-level "$log_level"
     --output "$report_path"
     "${lens_args[@]}"
+    "${gaps_args[@]}"
   )
   if [[ "$scan_timeout" != "0" && "$scan_timeout" != "" ]] && command -v timeout >/dev/null 2>&1; then
     # Fail fast on huge repos instead of letting the job burn its whole runner
@@ -141,6 +158,19 @@ run_scan
 if [[ ! -f "$report_path" ]]; then
   echo "::error::scan produced no report at $report_path"
   exit 1
+fi
+
+# The CLI writes the gaps file only when there are gaps.
+gap_count=""
+if [[ -n "$gaps_path" ]]; then
+  if [[ -f "$gaps_path" ]]; then
+    if command -v jq >/dev/null 2>&1; then
+      gap_count="$(jq -r '[.items[]?] | length' "$gaps_path" 2>/dev/null || echo "")"
+    fi
+  else
+    gaps_path=""
+    gap_count="0"
+  fi
 fi
 
 entitlement_count=0
@@ -278,6 +308,8 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "entitlement-count=$entitlement_count"
     echo "lens-file-sha256=$lens_file_sha256"
     echo "lens-new-operation-count=$lens_new_operation_count"
+    echo "gaps-path=$gaps_path"
+    echo "gap-count=$gap_count"
   } >> "$GITHUB_OUTPUT"
 fi
 
@@ -305,6 +337,9 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     fi
     if [[ -n "$lens_new_operation_count" ]]; then
       echo "- Unique operations added by lens: **$lens_new_operation_count**"
+    fi
+    if [[ -n "$gaps_path" ]]; then
+      echo "- Unmapped cloud calls (catalog gaps${gap_count:+: **$gap_count**}): \`$gaps_path\` (kept in this workflow's artifacts; not sent anywhere)"
     fi
   } >> "$GITHUB_STEP_SUMMARY"
 fi

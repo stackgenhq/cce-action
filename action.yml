@@ -28,7 +28,7 @@ inputs:
     required: false
     default: cce-results
   diagnostics:
-    description: "Opt in to StackGen field diagnostics for unmapped method signatures (off by default)"
+    description: "Opt in to sharing unmapped method signatures with StackGen to improve the built-in catalog (off by default). Unmapped calls are always written locally to cce-gaps.json when the CLI supports it"
     required: false
     default: "false"
   lens:
@@ -130,6 +130,12 @@ outputs:
   lens-new-operation-count:
     description: Unique operations added by the lens when lens-required is true
     value: ${{ steps.scan.outputs.lens-new-operation-count }}
+  gaps-path:
+    description: Path to the local catalog-gaps JSON (unmapped cloud-shaped calls); empty when there are none or the CLI predates the feature
+    value: ${{ steps.scan.outputs.gaps-path }}
+  gap-count:
+    description: Number of distinct unmapped cloud-shaped call signatures in gaps-path (empty when unknown)
+    value: ${{ steps.scan.outputs.gap-count }}
 
 runs:
   using: composite
@@ -166,6 +172,9 @@ runs:
         INPUT_LOG_LEVEL: ${{ inputs.log-level }}
         INPUT_SCAN_TIMEOUT: ${{ inputs.scan-timeout }}
         CCE_DIAGNOSTICS: ${{ inputs.diagnostics == 'true' && 'true' || 'false' }}
+        # Belt and braces: unless the caller opted in, tell the CLI not to send
+        # anything at all (honoured by every CLI that supports diagnostics).
+        DO_NOT_TRACK: ${{ inputs.diagnostics == 'true' && '' || '1' }}
       run: |
         set -euo pipefail
         "${{ github.action_path }}/scripts/run-scan.sh"

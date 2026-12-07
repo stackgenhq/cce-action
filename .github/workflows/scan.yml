@@ -18,7 +18,7 @@ on:
         type: string
         default: cloud
       diagnostics:
-        description: Opt in to StackGen field diagnostics (off by default)
+        description: Opt in to sharing unmapped method signatures with StackGen (off by default; unmapped calls are always kept locally in cce-gaps.json)
         type: boolean
         default: false
       lens:

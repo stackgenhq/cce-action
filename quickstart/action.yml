@@ -69,6 +69,9 @@ outputs:
   entitlement-count:
     description: Total entitlements found in the Cloud API BOM.
     value: ${{ steps.run.outputs.entitlement-count }}
+  gaps-path:
+    description: Path to the local catalog-gaps JSON (unmapped cloud-shaped calls), or empty.
+    value: ${{ steps.run.outputs.gaps-path }}
 
 runs:
   using: composite
@@ -92,6 +95,8 @@ runs:
         INPUT_POLICY: ${{ inputs.policy }}
         INPUT_WRITE_WORKFLOW: ${{ inputs.write-workflow }}
         INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        # Quickstart is local-only; make that explicit to the CLI.
+        DO_NOT_TRACK: "1"
       run: |
         set -euo pipefail
         "${{ github.action_path }}/../scripts/run-quickstart.sh"
